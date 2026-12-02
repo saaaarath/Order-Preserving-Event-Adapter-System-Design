@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "event_type": "contact.dead_letter_notice",
+  "dead_letter_id": "dlq-T1-evt-C123-002-v1",
+  "event_id": "evt-C123-002",
+  "tenant_id": "T1",
+  "customer_id": "C123",
+  "customer_sequence": 2,
+  "result_id": "res-C123-002",
+  "result_version": 1,
+  "work_item_id": "work-T1-evt-C123-002",
+  "source": {
+    "topic": "contact-events",
+    "partition": 7,
+    "offset": 812345
+  },
+  "reason": {
+    "class": "VALIDATION",
+    "code": "TEMPLATE_PARAM_MISSING"
+  },
+  "payload_included": false,
+  "blocking": true,
+  "recorded_at": "2026-12-02T09:15:34Z",
+  "trace_id": "8a3c60f2b7d94e1c9f05a2d6e41b7c30"
+}

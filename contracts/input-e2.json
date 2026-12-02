@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "event_type": "contact.requested",
+  "tenant_id": "T1",
+  "customer_id": "C123",
+  "occurred_at": "2026-12-02T09:15:32Z",
+  "trace_id": "8a3c60f2b7d94e1c9f05a2d6e41b7c30",
+  "event_id": "evt-C123-002",
+  "customer_sequence": 2,
+  "payload": {
+    "template_id": "order_shipped_v3",
+    "channel": "SMS",
+    "consent_status": "OPTED_IN",
+    "parameters": {
+      "first_name": "Asha",
+      "order_ref": "ORD-77813"
+    }
+  }
+}

@@ -1,0 +1,80 @@
+sequenceDiagram
+  autonumber
+  participant K as Kafka input (shared partition)
+  participant I as Intake
+  participant D as PostgreSQL
+  participant W as Head workers
+  participant P as Provider
+  participant R as Outbox relay
+  participant B as Kafka results / DLQ
+  participant O as Authorized operator
+  participant G as Provider client / dispatch gate
+  Note over D,P: E1 accepted, C123 next sequence = 2
+  K->>I: E2 C123, missing eta_date
+  I->>D: Persist E2
+  D-->>I: Durable commit
+  I->>K: Commit durable offset
+  W->>D: Claim C123 head E2
+  W->>W: Deterministic validation fails
+  W->>D: Quarantine E2 + result/DLQ outbox, head stays 2
+  R->>D: Read committed outbox
+  R->>B: Publish quarantine result and DLQ notice
+  B-->>R: Broker ACK
+  R->>D: Mark published
+  K->>I: Duplicate E2
+  I->>D: Same ID/hash, no-op
+  D-->>I: Durable decision
+  I->>K: Commit durable offset
+  K->>I: E3 C123 + unrelated event X1, same partition
+  I->>D: Persist both independently
+  D-->>I: Durable commit
+  I->>K: Commit contiguous durable offsets
+  par C123 held
+    Note over D,W: E3 ineligible, no claim, no worker held
+  and Other customers continue (20,000 waiting)
+    loop Fair selection of eligible other heads
+      W->>D: Claim via fair tenant-then-customer scheduling
+      W->>W: Validate and check consent
+      W->>D: Persist send intent
+      W->>G: Submit frozen send
+      G->>P: Send at paced request start
+      P-->>G: Accepted
+      G-->>W: Provider response
+      W->>D: Commit outcome, advance own head, outbox
+      R->>B: Publish committed result
+      B-->>R: Broker ACK
+      R->>D: Mark published
+    end
+  end
+  O->>D: Authorize head-only E2 repair, no prior effect, revision 2 + audit
+  W->>D: Claim repaired E2 only
+  W->>W: Revalidate E2 and check consent
+  alt Corrected E2 still invalid
+    W->>D: Quarantine again, head stays 2, new result/DLQ intent
+    Note over D,W: No provider call, E3 remains held
+  else Valid corrected E2
+    W->>D: Persist frozen operation and send intent
+    W->>G: Submit frozen E2 send
+    G->>P: Send at paced request start
+    alt Accepted
+      P-->>G: 202
+      G-->>W: Provider accepted
+      W->>D: Accept E2, advance head to 3, result v2
+      W->>D: Claim E3 now eligible
+      W->>W: Validate E3 and check consent
+      W->>D: Persist frozen operation and send intent
+      W->>G: Submit frozen E3 send
+      G->>P: Send at paced request start
+      P-->>G: 202
+      G-->>W: Provider accepted
+      W->>D: Accept E3, advance head, outbox
+      R->>B: Publish E2 v2 and E3 results
+      B-->>R: Broker ACK
+      R->>D: Mark published
+    else Rejected or unresolved
+      P-->>G: Failure or timeout
+      G-->>W: Provider response
+      W->>D: Retry/quarantine/unknown, head stays 2
+      Note over D,W: E3 remains held, other customers continue
+    end
+  end

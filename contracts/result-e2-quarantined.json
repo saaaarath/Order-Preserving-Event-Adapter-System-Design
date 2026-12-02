@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "event_type": "contact.delivery_result",
+  "result_id": "res-C123-002",
+  "result_version": 1,
+  "event_id": "evt-C123-002",
+  "tenant_id": "T1",
+  "customer_id": "C123",
+  "customer_sequence": 2,
+  "payload_revision": 1,
+  "operation_id": null,
+  "attempt_id": null,
+  "status": "QUARANTINED",
+  "provider_attempts": 0,
+  "provider_ref": null,
+  "error": {
+    "class": "VALIDATION",
+    "code": "TEMPLATE_PARAM_MISSING",
+    "detail": "Required parameter eta_date is missing",
+    "retryable": false
+  },
+  "is_terminal": false,
+  "blocking": true,
+  "recorded_at": "2026-12-02T09:15:34Z",
+  "trace_id": "8a3c60f2b7d94e1c9f05a2d6e41b7c30"
+}

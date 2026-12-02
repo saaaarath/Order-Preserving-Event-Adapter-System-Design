@@ -1,0 +1,36 @@
+sequenceDiagram
+  autonumber
+  participant CRM as CRM
+  participant K as Kafka input
+  participant I as Intake
+  participant D as PostgreSQL
+  participant W as Head worker
+  participant L as Consent and limiter
+  participant G as Provider client / dispatch gate
+  participant P as Provider
+  participant R as Outbox relay
+  participant B as Kafka results
+  CRM->>K: E1, key T1:C123, seq 1
+  K->>I: At-least-once delivery
+  I->>D: Validate envelope, admit and persist or dedup
+  D-->>I: Durable commit
+  I->>K: Commit contiguous offsets
+  W->>D: Atomically claim due head and epoch, reserve outcome space
+  D-->>W: E1, epoch 1
+  W->>L: Validate, transform, fetch current consent decision/version
+  L-->>W: Eligible, authoritative decision version and short validity
+  W->>D: Persist frozen operation, decision version and send intent
+  W->>G: Dispatch only through tenant gate
+  G->>L: Acquire pacing permit at request-start boundary
+  L-->>G: Permit granted, unused permits are not banked
+  G->>G: Recheck ownership and consent-decision validity, then serialize actual start
+  G->>P: Send E1, stable operation ID
+  P-->>G: 202 + provider reference
+  G-->>W: Provider response
+  W->>D: Fenced transaction: accept E1, advance head to 2, outbox
+  D-->>W: Commit, next head eligible if present
+  R->>D: Claim committed result outbox row
+  R->>B: Publish tenant-scoped result ID/version
+  B-->>R: Broker acknowledgment
+  R->>D: Mark published
+  Note over W,P: Timeout or crash: reconcile/safe same-ID retry, never advance on unknown

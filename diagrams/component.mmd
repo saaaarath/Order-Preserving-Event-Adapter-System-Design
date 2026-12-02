@@ -1,0 +1,40 @@
+flowchart TD
+  CRM[CRM] -->|tenant/customer key| IN[(Kafka input)]
+  subgraph A[Event adapter]
+    I[Durable intake]
+    DB[(PostgreSQL<br/>Bounded work, heads,<br/>attempts, outbox, audit)]
+    S[Fair head scheduler / workers]
+    V[Validate / consent / transform]
+    L[Tenant pacing / circuit breaker]
+    C[Provider client / tenant dispatch gate / reconcile]
+    R[Outbox relay]
+    O[Authorized repair / skip]
+    B[Admission / backlog]
+    I -->|transaction| DB
+    DB -->|only due head| S --> V --> L --> C
+    V -->|invalid head| DB
+    L -->|defer| DB
+    C -->|outcome / retry / unknown| DB
+    DB -->|outbox intents| R
+    R -.->|mark after ACK| DB
+    O -->|audited head transition| DB
+    DB -.-> B
+    B -.->|pause intake at high water| I
+    B -.->|reserve / stop claims| S
+  end
+  L <-->|permit / circuit| REDIS[(Redis<br/>Permits / cooldown / breaker)]
+  V <-->|authorized lookup| CONSENT[Existing consent / recipient API]
+  IN --> I
+  I -.->|commit durable offsets| IN
+  C <-->|HTTPS / stable operation ID| P[Messaging provider]
+  R -->|publish, wait for ACK| OUT[(Kafka results)]
+  R -->|publish, wait for ACK| DLQ[(Kafka dead-letter notices)]
+  OPS[Authorized operator] --> O
+  IN -.-> B
+  B -.->|overload escalation| CRM
+  C -.-> M[Metrics / traces / alerts]
+  B -.-> M
+  SEC[Identity / RBAC / secrets / KMS]
+  SEC -.-> I
+  SEC -.-> C
+  SEC -.-> O

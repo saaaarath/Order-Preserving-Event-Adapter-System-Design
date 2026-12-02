@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "event_type": "contact.delivery_result",
+  "result_id": "res-C123-001",
+  "result_version": 1,
+  "event_id": "evt-C123-001",
+  "tenant_id": "T1",
+  "customer_id": "C123",
+  "customer_sequence": 1,
+  "payload_revision": 1,
+  "operation_id": "T1:evt-C123-001:r1",
+  "attempt_id": "att-T1-evt-C123-001-1",
+  "status": "PROVIDER_ACCEPTED",
+  "provider_attempts": 1,
+  "provider_ref": "prov-001",
+  "error": null,
+  "is_terminal": true,
+  "blocking": false,
+  "recorded_at": "2026-12-02T09:15:33Z",
+  "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736"
+}
